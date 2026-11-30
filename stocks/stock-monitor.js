@@ -12,21 +12,21 @@
  * - 4S Market Data TIX API ($1 billion) - optional, for forecasts
  */
 
-function formatMoney(ns,v,f){try{return ns.nFormat(v,f);}catch(e){const u=['','k','m','b','t','q','Q','s','S','o','n'];let i=0,n=Math.abs(v);while(n>=1000&&i<u.length-1){n/=1000;i++;}return(v<0?'-$':'$')+n.toFixed(f.includes('.00')?2:f.includes('.000')?3:0)+u[i];}}
+import { formatMoney, has4SAccess, hasTixAccess } from "./stock-api.js";
 
 /** @param {NS} ns */
 export async function main(ns) {
-  if (!ns.stock.hasWSEAccount() || !ns.stock.hasTIXAPIAccess()) {
+  if (!hasTixAccess(ns)) {
     ns.tprint("ERROR: You need TIX API Access! ($5 billion from WSE)");
     return;
   }
 
   const refreshRate = ns.args[0] || 3000;  // Default: 3 seconds
-  const has4S = ns.stock.has4SDataTIXAPI();
+  const has4S = has4SAccess(ns);
   
   ns.disableLog("ALL");
   ns.clearLog();
-  ns.tail();
+  ns.ui.openTail();
   
   let startingPortfolioValue = 0;
   let startTime = Date.now();

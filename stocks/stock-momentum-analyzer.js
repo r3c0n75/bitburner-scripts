@@ -23,24 +23,24 @@
  * - Smart sorting by confidence level
  */
 
+import { formatMoney, has4SAccess, hasTixAccess } from "./stock-api.js";
+
 const BUY_MOMENTUM_THRESHOLD = 3;
 const HISTORY_LENGTH = 5;
 const MAX_VOLATILITY = 0.05;
-
-function formatMoney(ns,v,f){try{return ns.nFormat(v,f);}catch(e){const u=['','k','m','b','t','q','Q','s','S','o','n'];let i=0,n=Math.abs(v);while(n>=1000&&i<u.length-1){n/=1000;i++;}return(v<0?'-$':'$')+n.toFixed(f.includes('.00')?2:f.includes('.000')?3:0)+u[i];}}
 
 const priceHistory = {};
 
 /** @param {NS} ns */
 export async function main(ns) {
-  if (!ns.stock.hasWSEAccount() || !ns.stock.hasTIXAPIAccess()) {
+  if (!hasTixAccess(ns)) {
     ns.tprint("ERROR: You need TIX API Access! ($5 billion from WSE)");
     return;
   }
 
   const cyclesToRun = ns.args[0] || 5; // Default: 5 cycles (30 seconds at 6s/cycle)
   const refreshRate = 6000; // 6 seconds to match market updates
-  const has4S = ns.stock.has4SDataTIXAPI();
+  const has4S = has4SAccess(ns);
   
   ns.tprint(`${"═".repeat(70)}`);
   ns.tprint(`MOMENTUM ANALYSIS PREVIEW - NO TRADES EXECUTED`);

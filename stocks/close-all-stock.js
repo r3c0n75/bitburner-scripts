@@ -12,17 +12,17 @@
  * Safety: Requires --confirm flag to prevent accidental liquidation
  */
 
-function formatMoney(ns,v,f){try{return ns.nFormat(v,f);}catch(e){const u=['','k','m','b','t','q','Q','s','S','o','n'];let i=0,n=Math.abs(v);while(n>=1000&&i<u.length-1){n/=1000;i++;}return(v<0?'-$':'$')+n.toFixed(f.includes('.00')?2:f.includes('.000')?3:0)+u[i];}}
+import { formatMoney, has4SAccess, hasTixAccess } from "./stock-api.js";
 
 /** @param {NS} ns */
 export async function main(ns) {
-  if (!ns.stock.hasWSEAccount() || !ns.stock.hasTIXAPIAccess()) {
+  if (!hasTixAccess(ns)) {
     ns.tprint("ERROR: You need TIX API Access! ($5 billion from WSE)");
     return;
   }
 
   const confirmFlag = ns.args.includes("--confirm");
-  const has4S = ns.stock.has4SDataTIXAPI();
+  const has4S = has4SAccess(ns);
   
   // Scan for positions
   const symbols = ns.stock.getSymbols();

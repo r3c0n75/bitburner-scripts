@@ -50,9 +50,10 @@
  *       Script will work with long positions only if shorts unavailable.
  */
 
+import { formatMoney, has4SAccess, hasTixAccess } from "./stock-api.js";
+
 const LONG_THRESHOLD = 0.55;    // Go long if forecast > 55%
 const SHORT_THRESHOLD = 0.45;   // Go short if forecast < 45%
-function formatMoney(ns,v,f){try{return ns.nFormat(v,f);}catch(e){const u=['','k','m','b','t','q','Q','s','S','o','n'];let i=0,n=Math.abs(v);while(n>=1000&&i<u.length-1){n/=1000;i++;}return(v<0?'-$':'$')+n.toFixed(f.includes('.00')?2:f.includes('.000')?3:0)+u[i];}}
 
 const EXIT_THRESHOLD = 0.02;    // Exit if forecast moves within 2% of neutral
 const COMMISSION = 100000;      // Transaction commission
@@ -61,12 +62,12 @@ const MAX_POSITION_SIZE = 0.10; // Max 10% of portfolio per stock
 /** @param {NS} ns */
 export async function main(ns) {
   // Validate API access
-  if (!ns.stock.hasWSEAccount() || !ns.stock.hasTIXAPIAccess()) {
+  if (!hasTixAccess(ns)) {
     ns.tprint("ERROR: You need TIX API Access! ($5 billion from WSE)");
     return;
   }
 
-  if (!ns.stock.has4SDataTIXAPI()) {
+  if (!has4SAccess(ns)) {
     ns.tprint("ERROR: You need 4S Market Data TIX API! ($1 billion)");
     return;
   }
@@ -107,7 +108,7 @@ export async function main(ns) {
   
   ns.disableLog("ALL");
   ns.clearLog();
-  ns.tail();
+  ns.ui.openTail();
   
   ns.print(`${"═".repeat(70)}`);
   ns.print(`ADVANCED STOCK TRADER - STARTING`);
