@@ -26,12 +26,12 @@
  * - Accounts for $100k commission per transaction
  */
 
+import { formatMoney, has4SAccess, hasTixAccess } from "./stock-api.js";
+
 const BUY_MOMENTUM_THRESHOLD = 4;    // Need this many POSITIVE movements to buy (momentum)
 const HISTORY_LENGTH = 5;             // Track last 5 price points
 const COMMISSION = 100000;            // Stock transaction commission
 const MAX_PRICE_SWING = 3;            // Skip stocks with >3% price swings (too risky)
-
-function formatMoney(ns,v,f){try{return ns.nFormat(v,f);}catch(e){const u=['','k','m','b','t','q','Q','s','S','o','n'];let i=0,n=Math.abs(v);while(n>=1000&&i<u.length-1){n/=1000;i++;}return(v<0?'-$':'$')+n.toFixed(f.includes('.00')?2:f.includes('.000')?3:0)+u[i];}}
 
 // Global price history storage
 const priceHistory = {};
@@ -39,13 +39,13 @@ const priceHistory = {};
 /** @param {NS} ns */
 export async function main(ns) {
   // Validate API access
-  if (!ns.stock.hasWSEAccount() || !ns.stock.hasTIXAPIAccess()) {
+  if (!hasTixAccess(ns)) {
     ns.tprint("ERROR: You need TIX API Access! ($5 billion from WSE)");
     return;
   }
 
   // Check if they have 4S Data (recommend using forecast-based scripts instead)
-  if (ns.stock.has4SDataTIXAPI()) {
+  if (has4SAccess(ns)) {
     ns.tprint("═".repeat(70));
     ns.tprint("NOTICE: You have 4S Market Data!");
     ns.tprint("Consider using stock-trader-basic.js instead for better results.");
@@ -87,7 +87,7 @@ export async function main(ns) {
   
   ns.disableLog("ALL");
   ns.clearLog();
-  ns.tail();
+  ns.ui.openTail();
   
       ns.print(`${"═".repeat(70)}`);
       ns.print(`MOMENTUM STOCK TRADER - STARTING`);

@@ -16,6 +16,7 @@ export async function main(ns) {
   const hackScript = "core/attack-hack.js";
   const growScript = "core/attack-grow.js";
   const weakenScript = "core/attack-weaken.js";
+  const starterScript = "deploy/hack-universal.js";
   const helpers = [hackScript, growScript, weakenScript];
 
   ns.tprint(`═══════════════════════════════════════════════════`);
@@ -64,17 +65,37 @@ export async function main(ns) {
     return;
   }
 
-  // Use the largest RAM requirement for thread calculation
-  const ramPerThread = Math.max(hackRam, growRam, weakenRam);
-  const threads = Math.floor(freeRam / ramPerThread);
-  
-  if (threads < 3) {
-    ns.tprint(`✗ ERROR: Insufficient RAM for minimum operation`);
-    ns.tprint(`  Available: ${freeRam.toFixed(2)}GB`);
-    ns.tprint(`  Required: ${(ramPerThread * 3).toFixed(2)}GB (minimum 3 threads)`);
-    ns.tprint(`  Used by others: ${usedRam.toFixed(2)}GB`);
+  const minimumBatchRam = hackRam + growRam + weakenRam;
+  if (freeRam < minimumBatchRam) {
+    ns.tprint(`Full batch needs ${minimumBatchRam.toFixed(2)}GB free for its workers.`);
+    ns.tprint(`Available: ${freeRam.toFixed(2)}GB (${usedRam.toFixed(2)}GB used, including the launcher if running on home).`);
+
+    const starterTarget = ns.args[0] || "n00dles";
+    if (procs.some(p => p.filename === starterScript && p.args.length === 1 && p.args[0] === starterTarget)) {
+      ns.tprint(`The fallback worker is already running for ${starterTarget}.`);
+      return;
+    }
+    const starterRam = ns.getScriptRam(starterScript, host);
+    if (!starterRam) {
+      ns.tprint(`✗ Missing fallback worker: ${starterScript}. Download it with bitburner-update.js --deploy.`);
+      return;
+    }
+    if (freeRam < starterRam) {
+      ns.tprint(`✗ The fallback worker also needs ${starterRam.toFixed(2)}GB. Run ${starterScript} ${starterTarget} directly after this launcher exits.`);
+      return;
+    }
+    const pid = ns.exec(starterScript, host, 1, starterTarget);
+    if (pid === 0) {
+      ns.tprint(`✗ Failed to start ${starterScript} for ${starterTarget}.`);
+      return;
+    }
+    ns.tprint(`✓ Started one worker for ${starterTarget} (pid: ${pid}). It runs hack, grow, and weaken in sequence.`);
     return;
   }
+
+  // Use the largest worker cost for extra threads after the minimum fits.
+  const ramPerThread = Math.max(hackRam, growRam, weakenRam);
+  const threads = Math.max(3, Math.floor(freeRam / ramPerThread));
 
   // Split threads with proper allocation
   const hackThreads = Math.max(1, Math.floor(threads * 0.25));
@@ -97,17 +118,12 @@ export async function main(ns) {
     return;
   }
 
-  // Kill existing helpers
-  ns.tprint("Stopping any existing helper scripts...");
+  // Replace only helpers launched with the same target argument.
+  ns.tprint(`Stopping any existing helpers for ${target}...`);
   let killedCount = 0;
-  for (const helper of helpers) {
-    try {
-      if (ns.scriptRunning(helper, host)) {
-        ns.kill(helper, host);
-        killedCount++;
-      }
-    } catch (e) {
-      // Ignore errors
+  for (const process of procs) {
+    if (helpers.includes(process.filename) && process.args.length === 1 && process.args[0] === target) {
+      if (ns.kill(process.pid)) killedCount++;
     }
   }
   if (killedCount > 0) {

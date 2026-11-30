@@ -7,38 +7,18 @@
  * - 4S Market Data TIX API ($1 billion) - optional, for forecasts
  */
 
-/**
- * Format number for both v2.x and v3.x compatibility
- */
-function formatMoney(ns, value, format) {
-  try {
-    return ns.nFormat(value, format);
-  } catch (e) {
-    const units = ['', 'k', 'm', 'b', 't', 'q', 'Q', 's', 'S', 'o', 'n'];
-    let unitIndex = 0;
-    let num = Math.abs(value);
-    while (num >= 1000 && unitIndex < units.length - 1) { num /= 1000; unitIndex++; }
-    const decimals = format.includes('.00') ? 2 : format.includes('.000') ? 3 : 0;
-    return (value < 0 ? '-$' : '$') + num.toFixed(decimals) + units[unitIndex];
-  }
-}
+import { formatMoney, has4SAccess, hasTixAccess } from "./stock-api.js";
 
 /** @param {NS} ns */
 export async function main(ns) {
   // Check if TIX API is available
-  if (!ns.stock.hasWSEAccount()) {
-    ns.tprint("ERROR: You need to purchase WSE Account access first!");
-    ns.tprint("Visit the World Stock Exchange in the City.");
-    return;
-  }
-
-  if (!ns.stock.hasTIXAPIAccess()) {
+  if (!hasTixAccess(ns)) {
     ns.tprint("ERROR: You need to purchase TIX API Access ($5 billion)!");
     return;
   }
 
   const symbol = ns.args[0];
-  const has4S = ns.stock.has4SDataTIXAPI();
+  const has4S = has4SAccess(ns);
 
   if (symbol) {
     // Display info for specific stock
@@ -56,7 +36,6 @@ function displayStockInfo(ns, symbol, has4S) {
   const maxShares = ns.stock.getMaxShares(symbol);
   const askPrice = ns.stock.getAskPrice(symbol);
   const bidPrice = ns.stock.getBidPrice(symbol);
-  const volatility = ns.stock.getVolatility(symbol);
   
   ns.tprint(`\n${"═".repeat(70)}`);
   ns.tprint(`STOCK INFORMATION: ${symbol}`);
@@ -65,13 +44,14 @@ function displayStockInfo(ns, symbol, has4S) {
   ns.tprint(`Bid Price: ${formatMoney(ns, bidPrice, "$0.00a")}`);
   ns.tprint(`Spread: ${formatMoney(ns, askPrice - bidPrice, "$0.00a")} (${((askPrice - bidPrice) / askPrice * 100).toFixed(2)}%)`);
   ns.tprint(`Max Shares: ${formatMoney(ns, maxShares, "0.00a")}`);
-  ns.tprint(`Volatility: ${(volatility * 100).toFixed(2)}%`);
   
   if (has4S) {
     const forecast = ns.stock.getForecast(symbol);
+    const volatility = ns.stock.getVolatility(symbol);
+    ns.tprint(`Volatility: ${(volatility * 100).toFixed(2)}%`);
     ns.tprint(`Forecast: ${(forecast * 100).toFixed(2)}% (${forecast > 0.5 ? "BULLISH ↑" : "BEARISH ↓"})`);
   } else {
-    ns.tprint(`Forecast: (Requires 4S Market Data TIX API - $1 billion)`);
+    ns.tprint("Forecast and volatility require 4S Market Data TIX API.");
   }
   
   ns.tprint(`\n--- Your Position ---`);

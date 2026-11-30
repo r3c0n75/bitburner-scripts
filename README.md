@@ -72,7 +72,7 @@ The `profit-scan-flex.js` script uses **Fleet Potential Score** algorithm:
 |--------|-------------|----------|
 | `utils/global-kill.js` | 3.05 GB | Stop all scripts (always works) |
 | `analysis/profit-scan-flex.js` | 4.40 GB | Target finding (fits in 8GB) |
-| `batch/home-batcher.js` | 4.90 GB | ✅ EARLY GAME - Best for 8GB home |
+| `batch/home-batcher.js` | About 4 GB plus worker RAM | Uses a single worker when the full batch does not fit |
 | `batch/simple-batcher.js` | 5.10 GB | Early-mid game deployment |
 | `batch/batch-manager.js` | 5.50 GB | ⭐ RECOMMENDED - Auto-scaling + instant RAM detection |
 | `batch/smart-batcher.js` | 6.35 GB | ✅ Best performance (490x faster) |
@@ -81,11 +81,8 @@ The `profit-scan-flex.js` script uses **Fleet Potential Score** algorithm:
 
 **🏠 With 8GB Home RAM (Fresh Start):**
 ```bash
-# Option 1: Use home-batcher (leaves room for other scripts)
-run batch/home-batcher.js joesguns
-
-# Option 2: Use smart-batcher (better performance, tight fit)
-run batch/smart-batcher.js joesguns  # Leaves ~1.65GB free
+# Starts a single worker targeting n00dles when the full batch does not fit.
+run batch/home-batcher.js
 ```
 
 **💻 With 16GB Home RAM (First Upgrade):**
@@ -118,7 +115,7 @@ Available:   6.35GB
 ```
 
 **What to look for:**
-- **Total: 8GB**: Use home-batcher.js OR smart-batcher.js (tight fit)
+- **Total: 8GB**: Use `batch/home-batcher.js` for the single worker fallback. Pass a target explicitly when your hacking level is high enough for it.
 - **Total: 16GB+**: Use smart-batcher.js (recommended)
 - **Total: 32GB+**: You're ready for full automation
 
@@ -146,12 +143,12 @@ Available:   6.35GB
 ### RAM Management Tips
 
 **If you're running out of RAM:**
-- ✅ Use `home-batcher.js` instead of `smart-batcher.js` (saves 1.45GB)
+- ✅ If the launcher and worker cannot fit together, run `deploy/hack-universal.js n00dles` directly.
 - ✅ Use `--quiet` flag to reduce logging overhead
 - ✅ Kill unnecessary scripts: `run utils/global-kill.js`
 - ✅ Check what's using RAM: `run utils/list-procs.js`
 
-**Pro tip:** The core attack scripts (`attack-hack.js`, `attack-grow.js`, `attack-weaken.js`) use very little RAM (~1.75GB each) and run on OTHER servers you've rooted, not your home server! The batch scripts just coordinate them.
+The full home batch runs three workers on `home`, at about 1.75 GB each. The single worker runs the same actions in sequence. After upgrading home RAM, stop that worker with `kill <pid>` before starting the full batch.
 
 ---
 

@@ -33,7 +33,7 @@
  * - Minimum $10 million trading capital recommended
  */
 
-function formatMoney(ns,v,f){try{return ns.nFormat(v,f);}catch(e){const u=['','k','m','b','t','q','Q','s','S','o','n'];let i=0,n=Math.abs(v);while(n>=1000&&i<u.length-1){n/=1000;i++;}return(v<0?'-$':'$')+n.toFixed(f.includes('.00')?2:f.includes('.000')?3:0)+u[i];}}
+import { formatMoney, has4SAccess, hasTixAccess } from "./stock-api.js";
 
 const BUY_THRESHOLD = 0.55;  // Buy if forecast > 55%
 const SELL_THRESHOLD = 0.50;  // Sell if forecast < 50%
@@ -42,12 +42,12 @@ const COMMISSION = 100000;     // Stock transaction commission
 /** @param {NS} ns */
 export async function main(ns) {
   // Validate API access
-  if (!ns.stock.hasWSEAccount() || !ns.stock.hasTIXAPIAccess()) {
+  if (!hasTixAccess(ns)) {
     ns.tprint("ERROR: You need TIX API Access! ($5 billion from WSE)");
     return;
   }
 
-  if (!ns.stock.has4SDataTIXAPI()) {
+  if (!has4SAccess(ns)) {
     ns.tprint("ERROR: You need 4S Market Data TIX API! ($1 billion)");
     ns.tprint("This script requires forecast data to make trading decisions.");
     return;
@@ -72,7 +72,7 @@ export async function main(ns) {
   
   ns.disableLog("ALL");
   ns.clearLog();
-  ns.tail();
+  ns.ui.openTail();
   
   ns.print(`${"═".repeat(70)}`);
   ns.print(`BASIC STOCK TRADER - STARTING`);

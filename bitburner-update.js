@@ -24,12 +24,19 @@ export async function main(ns) {
     stocks: { url: `${baseUrl}/stocks`, local: "stocks" }
   };
   
+  const universalWorker = { file: "hack-universal.js", folder: folders.deploy };
+  const homeBatchFiles = [
+    { file: "attack-hack.js", folder: folders.core },
+    { file: "attack-grow.js", folder: folders.core },
+    { file: "attack-weaken.js", folder: folders.core },
+    { file: "home-batcher.js", folder: folders.batch },
+    universalWorker
+  ];
+
   // Define script categories with their folder locations
   const scripts = {
     essential: [
-      { file: "attack-hack.js", folder: folders.core },
-      { file: "attack-grow.js", folder: folders.core },
-      { file: "attack-weaken.js", folder: folders.core },
+      ...homeBatchFiles,
       { file: "simple-batcher.js", folder: folders.batch },
       { file: "smart-batcher.js", folder: folders.batch },
       { file: "profit-scan.js", folder: folders.analysis },
@@ -40,9 +47,9 @@ export async function main(ns) {
     ],
     
     batch: [
+      ...homeBatchFiles,
       { file: "smart-batcher.js", folder: folders.batch },
-      { file: "batch-manager.js", folder: folders.batch },
-      { file: "home-batcher.js", folder: folders.batch }
+      { file: "batch-manager.js", folder: folders.batch }
     ],
     
     analysis: [
@@ -60,7 +67,7 @@ export async function main(ns) {
     
     deploy: [
       { file: "auto-expand.js", folder: folders.deploy },
-      { file: "hack-universal.js", folder: folders.deploy },
+      universalWorker,
       { file: "purchase-server-8gb.js", folder: folders.deploy },
       { file: "replace-pservs-no-copy.js", folder: folders.deploy },
       { file: "deploy-hack-joesguns.js", folder: folders.deploy },
@@ -70,6 +77,7 @@ export async function main(ns) {
     ],
     
     stocks: [
+      { file: "stock-api.js", folder: folders.stocks },
       { file: "check-stock-api.js", folder: folders.stocks },
       { file: "stock-info.js", folder: folders.stocks },
       { file: "stock-trader-basic.js", folder: folders.stocks },
@@ -111,6 +119,11 @@ export async function main(ns) {
     if (downloadDeploy) filesToDownload.push(...scripts.deploy);
     if (downloadStocks) filesToDownload.push(...scripts.stocks);
   }
+
+  // A file can belong to several download categories.
+  filesToDownload = [...new Map(filesToDownload.map(script => [
+    `${script.folder.local}/${script.file}`, script
+  ])).values()];
 
   // Download files
   ns.tprint("\n=== Bitburner Script Update ===");

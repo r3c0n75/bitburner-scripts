@@ -2,19 +2,26 @@
  * Check what stock market API access you currently have
  */
 
+import { has4SAccess, hasTixAccess, hasWseAccount } from "./stock-api.js";
+
 /** @param {NS} ns */
 export async function main(ns) {
   ns.tprint("═".repeat(50));
   ns.tprint("STOCK MARKET API ACCESS CHECK");
   ns.tprint("═".repeat(50));
   
-  const hasWSE = ns.stock.hasWSEAccount();
-  const hasTIX = ns.stock.hasTIXAPIAccess();
-  const has4SData = ns.stock.has4SDataTIXAPI();
+  const hasWSE = hasWseAccount(ns);
+  const hasTIX = hasTixAccess(ns);
+  const has4SData = has4SAccess(ns);
   
   ns.tprint(`\n✓ WSE Account: ${hasWSE ? "YES" : "NO"}`);
   ns.tprint(`✓ TIX API Access: ${hasTIX ? "YES" : "NO"}`);
   ns.tprint(`✓ 4S Market Data TIX API: ${has4SData ? "YES" : "NO"}`);
+
+  if (!hasTIX) {
+    ns.tprint("❌ You need TIX API Access!");
+    return;
+  }
   
   // Check if short functions exist
   ns.tprint("\n--- Testing Short Functions ---");
@@ -48,11 +55,7 @@ export async function main(ns) {
   ns.tprint("SUMMARY:");
   ns.tprint("═".repeat(50));
   
-  if (!hasWSE) {
-    ns.tprint("❌ You need WSE Account first!");
-  } else if (!hasTIX) {
-    ns.tprint("❌ You need TIX API Access!");
-  } else if (!has4SData) {
+  if (!has4SData) {
     ns.tprint("❌ You need 4S Market Data TIX API for forecasts!");
   } else {
     ns.tprint("✅ You have all basic stock market access!");
